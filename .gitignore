@@ -1,0 +1,47 @@
+# System & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Web prototypes & Brave Extension (unused in core engine)
+node_modules/
+dist/
+package-lock.json
+package.json
+postcss.config.js
+tailwind.config.js
+tsconfig.json
+tsconfig.node.json
+vite.config.ts
+src/
+index.html
+main.js
+extension/
+
+# Compiled desktop binaries
+dither-wallpaper
+wall_engine
+wall_engine_classic
+wallpaper_engine
+
+# Python rendering pipelines & helper scripts
+engine_classic.cpp
+wallpaper_legacy.py
+wallpaper.py
+generate_durations.py
+generate_no_dither.py
+render_wallpaper.py
+
+# Renders & media directories
+renders/
+
+# Root-level temp files & scratch renders
+temp_no_dither.mp4
+pal.png
+pal_32.png
+/*.gif
+/*.webp
+/*.png
+/*.mp4
