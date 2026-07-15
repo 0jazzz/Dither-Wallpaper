@@ -1,12 +1,14 @@
-# 🚀 Reactive Wayland Wallpaper: Native C++ Engine
+# Reactive Wayland Wallpaper: Native C++ Engine
+
+![Interactive Dither Wallpaper Demo](dither_wallpaper_demo.gif)
 
 A high-performance, battery-efficient, and visually fluid interactive wallpaper designed specifically for **Wayland compositors** (like **Hyprland**, Sway, etc.). 
 
-This engine uses GTK3, GtkLayerShell, and Epoxy/OpenGL to map math equations directly to GPU fragment shaders, reducing RAM usage from 600MB+ (WebKit prototypes) to ~290MB of shared VRAM and achieving CPU usage near zero.
+This engine uses GTK3, GtkLayerShell, and Epoxy/OpenGL to map math equations directly to GPU fragment shaders, using ~290MB of RAM and achieving CPU usage near zero.
 
 ---
 
-## 💎 Features
+## Features
 *   **Gaussian-Spline Physics:** Smooth peak density trailing for mouse cursor movements.
 *   **Interactive Click Ripples:** Spawns radial waves on desktop click.
 *   **Hardware Pixel-Locked Dithering:** Maps an 8x8 Bayer Matrix directly to physical screen coordinates (`gl_FragCoord.xy`) for a crisp, high-fidelity dithered aesthetic.
@@ -15,7 +17,7 @@ This engine uses GTK3, GtkLayerShell, and Epoxy/OpenGL to map math equations dir
 
 ---
 
-## 🛠️ System Requirements & Dependencies
+## System Requirements & Dependencies
 
 To compile and run this wallpaper engine, your system needs the following dependencies:
 
@@ -34,7 +36,7 @@ sudo pacman -S g++ pkg-config gtk3 gtk-layer-shell libepoxy
 > **Wallpaper Daemons Conflict:** 
 > Before starting the wallpaper engine, ensure you stop other desktop wallpaper managers (like `swww-daemon`, `hyprpaper`, or `mpvpaper`) to prevent rendering conflicts on the `background` shell layer.
 
-## 🕹️ Compilation & Installation
+## Compilation & Installation
 
 The easiest way to build and install the wallpaper engine is using the provided `Makefile`. This will compile the code and install global command-line utilities so they are automatically available in all shell environments (Zsh, Fish, Bash, etc.) without needing manual aliases.
 
@@ -61,3 +63,19 @@ g++ -O3 engine.cpp -o dither-wallpaper `pkg-config --cflags --libs gtk+-3.0 gtk-
 ./wallpaper.sh stop
 ./wallpaper.sh restart
 ```
+
+### 3. Autostart (Persistence)
+Running `wall-start` will only launch the wallpaper for your current login session. To make the wallpaper start automatically on boot, add the startup command to your compositor or desktop environment configuration:
+
+*   **Hyprland** (add to `hyprland.conf` or `hyprland.lua`):
+    ```conf
+    exec-once = wall-start
+    ```
+*   **Sway** (add to config):
+    ```conf
+    exec wall-start
+    ```
+
+> [!IMPORTANT]
+> **Wallpaper Daemons Conflict:** 
+> Before starting the wallpaper engine, ensure you stop other desktop wallpaper managers (like `swww-daemon`, `hyprpaper`, or `mpvpaper`) to prevent rendering conflicts on the `background` shell layer.

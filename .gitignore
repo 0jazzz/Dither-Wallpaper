@@ -33,6 +33,7 @@ wallpaper.py
 generate_durations.py
 generate_no_dither.py
 render_wallpaper.py
+render_demo.py
 
 # Renders & media directories
 renders/
@@ -45,3 +46,6 @@ pal_32.png
 /*.webp
 /*.png
 /*.mp4
+
+# Allow the demo GIF
+!/dither_wallpaper_demo.gif
