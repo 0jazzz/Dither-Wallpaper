@@ -40,12 +40,18 @@ sudo pacman -S g++ pkg-config gtk3 gtk-layer-shell libepoxy
 
 The easiest way to build and install the wallpaper engine is using the provided `Makefile`. This will compile the code and install global command-line utilities so they are automatically available in all shell environments (Zsh, Fish, Bash, etc.) without needing manual aliases.
 
+
+
 ### 1. Build and Install System-wide
 Run the following commands inside the repository:
 ```bash
 make
 sudo make install
 ```
+
+> [!IMPORTANT]
+> **Wallpaper Daemons Conflict:** 
+> Before starting the wallpaper engine, ensure you stop other desktop wallpaper managers (like `swww-daemon`, `hyprpaper`, or `mpvpaper`, etc.) to prevent rendering conflicts on the `background` shell layer.
 
 This installs the binary and configures three global commands:
 *   **`wall-start`**: Starts the interactive wallpaper in the background.
@@ -75,7 +81,3 @@ Running `wall-start` will only launch the wallpaper for your current login sessi
     ```conf
     exec wall-start
     ```
-
-> [!IMPORTANT]
-> **Wallpaper Daemons Conflict:** 
-> Before starting the wallpaper engine, ensure you stop other desktop wallpaper managers (like `swww-daemon`, `hyprpaper`, or `mpvpaper`) to prevent rendering conflicts on the `background` shell layer.
