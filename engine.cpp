@@ -379,9 +379,9 @@ gboolean on_tick(GtkWidget *widget, GdkFrameClock *frame_clock, gpointer user_da
     static int frame_count = 0;
     frame_count = (frame_count + 1) % 1000;
     
-    if (is_frozen) return G_SOURCE_CONTINUE; // Full freeze on lock/sleep
+    if (is_frozen || has_windows) return G_SOURCE_CONTINUE; // Full freeze on lock/sleep or active windows
     
-    // Ripple aging runs at full rate so animations stay smooth even when throttled
+    // Ripple aging runs at full rate so animations stay smooth
     static double last_t = 0;
     double now = g_get_monotonic_time() / 1000000.0;
     float dt = (last_t == 0) ? 0.016 : (float)(now - last_t);
@@ -396,29 +396,18 @@ gboolean on_tick(GtkWidget *widget, GdkFrameClock *frame_clock, gpointer user_da
         }
     }
     
-    // THROTTLING: Drop to ~20fps when apps are open to save GPU and Battery
-    if (has_windows && (frame_count % 7 != 0)) {
-        return G_SOURCE_CONTINUE;
-    }
-    
-    if (!has_windows) {
-        float lerp = fminf(dt * 24.0f, 1.0f);
-        current_mouse[0] += (target_mouse[0] - current_mouse[0]) * lerp;
-        current_mouse[1] += (target_mouse[1] - current_mouse[1]) * lerp;
-        float vx = (current_mouse[0] - last_mouse[0]) / dt;
-        float vy = (current_mouse[1] - last_mouse[1]) / dt;
-        float v_lerp = fminf(dt * 16.0f, 1.0f);
-        smoothed_vel[0] += (vx - smoothed_vel[0]) * v_lerp;
-        smoothed_vel[1] += (vy - smoothed_vel[1]) * v_lerp;
-        float spd = hypotf(smoothed_vel[0], smoothed_vel[1]);
-        float sc = (spd > 8000.0f) ? 8000.0f / spd : 1.0f;
-        trail_push(current_mouse[0], current_mouse[1], smoothed_vel[0]*sc, smoothed_vel[1]*sc);
-        last_mouse[0] = current_mouse[0]; last_mouse[1] = current_mouse[1];
-    } else {
-        if (trail_count > 0 && trail_at(0).vx != 0) {
-            trail_push(last_mouse[0], last_mouse[1], 0, 0);
-        }
-    }
+    float lerp = fminf(dt * 24.0f, 1.0f);
+    current_mouse[0] += (target_mouse[0] - current_mouse[0]) * lerp;
+    current_mouse[1] += (target_mouse[1] - current_mouse[1]) * lerp;
+    float vx = (current_mouse[0] - last_mouse[0]) / dt;
+    float vy = (current_mouse[1] - last_mouse[1]) / dt;
+    float v_lerp = fminf(dt * 16.0f, 1.0f);
+    smoothed_vel[0] += (vx - smoothed_vel[0]) * v_lerp;
+    smoothed_vel[1] += (vy - smoothed_vel[1]) * v_lerp;
+    float spd = hypotf(smoothed_vel[0], smoothed_vel[1]);
+    float sc = (spd > 8000.0f) ? 8000.0f / spd : 1.0f;
+    trail_push(current_mouse[0], current_mouse[1], smoothed_vel[0]*sc, smoothed_vel[1]*sc);
+    last_mouse[0] = current_mouse[0]; last_mouse[1] = current_mouse[1];
     
     gtk_widget_queue_draw(widget);
     return G_SOURCE_CONTINUE;
