@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dither Live Wallpaper</string>
+    <string name="wallpaper_name">Reactive Dither Wallpaper</string>
+    <string name="wallpaper_description">High-performance GPU dithered live wallpaper with fluid spline trails and interactive touch ripples.</string>
+    <string name="author_name">Antigravity &amp; Ojas Trivedi</string>
+    <string name="accessibility_name">Dither Touch Tracker</string>
+    <string name="accessibility_description">Enables system-wide touch trail tracking across all Android apps.</string>
+</resources>
