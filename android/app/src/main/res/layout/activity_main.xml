@@ -37,16 +37,42 @@
             app:strokeColor="#333348"
             app:strokeWidth="1dp">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchEnableWallpaper"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:checked="true"
-                android:text="Enable Live Wallpaper Engine"
-                android:textColor="@color/white"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchEnableWallpaper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Enable Live Wallpaper Engine"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <!-- Pause on Apps Switch -->
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchPauseOnApps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:checked="true"
+                    android:text="Pause Engine When Inside Apps"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="⚠️ Disclaimer: Leaving background animation active while inside apps will use slightly more battery life."
+                    android:textColor="#AAAAAA"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
 
@@ -65,6 +91,104 @@
                 android:layout_height="match_parent" />
 
         </com.google.android.material.card.MaterialCardView>
+
+        <!-- Performance & Resolution Section -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Performance &amp; Resolution"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Render Resolution Scale Slider Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/renderScaleLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Render Resolution: 0.50x (1080p Scale)"
+                android:textColor="#DDDDDD"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnResetRenderScale"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Reset Render Scale"
+                android:padding="4dp"
+                android:src="@drawable/ic_refresh" />
+
+        </LinearLayout>
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/renderScaleSlider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:valueFrom="0.25"
+            android:valueTo="1.00"
+            android:stepSize="0.25"
+            android:value="0.50" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚠️ Disclaimer: Using higher render resolution (e.g. 1.00x Native 3.4K) increases GPU/CPU load and uses more battery. 0.50x (1080p scale) is recommended."
+            android:textColor="#AAAAAA"
+            android:textSize="12sp" />
+
+        <!-- Refresh Rate FPS Slider Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/fpsLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Target Refresh Rate: 60 FPS"
+                android:textColor="#DDDDDD"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnResetFps"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Reset Refresh Rate"
+                android:padding="4dp"
+                android:src="@drawable/ic_refresh" />
+
+        </LinearLayout>
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/fpsSlider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:valueFrom="30"
+            android:valueTo="180"
+            android:stepSize="1"
+            android:value="60" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚠️ Disclaimer: Setting refresh rate above 60 FPS increases CPU/GPU rendering frequency, which will consume more battery to match your screen's high refresh rate."
+            android:textColor="#AAAAAA"
+            android:textSize="12sp" />
 
         <!-- Touch Effects Toggles (Trail & Ripple) -->
         <TextView
@@ -148,7 +272,7 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <!-- Fluid Flow Speed Slider Header with Reset -->
+        <!-- Fluid Flow Speed Slider Header with Reset Next to Title -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -158,19 +282,20 @@
 
             <TextView
                 android:id="@+id/flowSpeedLabel"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Fluid Flow Speed: 0.05"
                 android:textColor="#DDDDDD"
                 android:textSize="14sp" />
 
             <ImageButton
                 android:id="@+id/btnResetFlowSpeed"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Reset Flow Speed"
+                android:padding="4dp"
                 android:src="@drawable/ic_refresh" />
 
         </LinearLayout>
@@ -184,7 +309,7 @@
             android:stepSize="0.01"
             android:value="0.05" />
 
-        <!-- Wave Density / Turbulence Slider Header with Reset -->
+        <!-- Wave Density / Turbulence Slider Header with Reset Next to Title -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -194,19 +319,20 @@
 
             <TextView
                 android:id="@+id/waveAmpLabel"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Wave Turbulence: 0.12"
                 android:textColor="#DDDDDD"
                 android:textSize="14sp" />
 
             <ImageButton
                 android:id="@+id/btnResetWaveAmp"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Reset Wave Turbulence"
+                android:padding="4dp"
                 android:src="@drawable/ic_refresh" />
 
         </LinearLayout>
@@ -220,7 +346,7 @@
             android:stepSize="0.01"
             android:value="0.12" />
 
-        <!-- Ripple Expansion Speed Slider Header with Reset -->
+        <!-- Ripple Expansion Speed Slider Header with Reset Next to Title -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -230,19 +356,20 @@
 
             <TextView
                 android:id="@+id/rippleSpeedLabel"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Ripple Wave Speed: 0.40"
                 android:textColor="#DDDDDD"
                 android:textSize="14sp" />
 
             <ImageButton
                 android:id="@+id/btnResetRippleSpeed"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Reset Ripple Speed"
+                android:padding="4dp"
                 android:src="@drawable/ic_refresh" />
 
         </LinearLayout>
@@ -256,7 +383,7 @@
             android:stepSize="0.05"
             android:value="0.40" />
 
-        <!-- Dither Matrix Pixel Scale Slider Header with Reset -->
+        <!-- Dither Matrix Pixel Scale Slider Header with Reset Next to Title -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -266,19 +393,20 @@
 
             <TextView
                 android:id="@+id/pixelScaleLabel"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Dither Pixel Scale: 2.0x"
                 android:textColor="#DDDDDD"
                 android:textSize="14sp" />
 
             <ImageButton
                 android:id="@+id/btnResetPixelScale"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Reset Pixel Scale"
+                android:padding="4dp"
                 android:src="@drawable/ic_refresh" />
 
         </LinearLayout>

@@ -39,14 +39,24 @@ class DitherGLRenderer(private val context: Context) {
     private var uRipplesLoc = -1
     private var uBayerTexLoc = -1
     private var bayerTexId = 0
-
     private var aPositionLoc = -1
+
+    // Blit Program & FBO
+    private var blitProgram = 0
+    private var blitAPositionLoc = -1
+    private var blitUTextureLoc = -1
+    private var fboId = 0
+    private var fboTexId = 0
+    private var fboW = 0
+    private var fboH = 0
+
     private lateinit var vertexBuffer: FloatBuffer
 
     var width = 1080f
     var height = 1920f
+    var renderScale = 0.50f
     var pixelScale = 2.0f
-    var colorTheme = 0 // 0: Mono, 1: Cyberpunk, 2: Emerald, 3: OLED Gold
+    var colorTheme = 0
     var enableTrail = true
     var enableRipple = true
     var flowSpeed = 0.05f
@@ -63,7 +73,6 @@ class DitherGLRenderer(private val context: Context) {
     fun initGL() {
         val vertCode = loadAssetShader("shaders/dither.vert")
         val fragCode = loadAssetShader("shaders/dither.frag")
-
         val vertShader = compileShader(GLES20.GL_VERTEX_SHADER, vertCode)
         val fragShader = compileShader(GLES20.GL_FRAGMENT_SHADER, fragCode)
 
@@ -96,6 +105,20 @@ class DitherGLRenderer(private val context: Context) {
         uBayerTexLoc = GLES20.glGetUniformLocation(program, "uBayerTex")
         aPositionLoc = GLES20.glGetAttribLocation(program, "aPosition")
 
+        // Blit Shader Program
+        val blitVertCode = loadAssetShader("shaders/blit.vert")
+        val blitFragCode = loadAssetShader("shaders/blit.frag")
+        val blitVertShader = compileShader(GLES20.GL_VERTEX_SHADER, blitVertCode)
+        val blitFragShader = compileShader(GLES20.GL_FRAGMENT_SHADER, blitFragCode)
+
+        blitProgram = GLES20.glCreateProgram()
+        GLES20.glAttachShader(blitProgram, blitVertShader)
+        GLES20.glAttachShader(blitProgram, blitFragShader)
+        GLES20.glLinkProgram(blitProgram)
+
+        blitAPositionLoc = GLES20.glGetAttribLocation(blitProgram, "aPosition")
+        blitUTextureLoc = GLES20.glGetUniformLocation(blitProgram, "uTexture")
+
         // Create 8x8 Hardware Bayer Texture
         val texIds = IntArray(1)
         GLES20.glGenTextures(1, texIds, 0)
@@ -121,11 +144,61 @@ class DitherGLRenderer(private val context: Context) {
     fun onSurfaceChanged(w: Int, h: Int) {
         width = w.toFloat()
         height = h.toFloat()
-        GLES20.glViewport(0, 0, w, h)
+        updateFBO((w * renderScale).toInt().coerceAtLeast(1), (h * renderScale).toInt().coerceAtLeast(1))
+    }
+
+    private fun updateFBO(targetW: Int, targetH: Int) {
+        if (fboW == targetW && fboH == targetH && fboId != 0) return
+
+        fboW = targetW
+        fboH = targetH
+
+        if (fboId != 0) {
+            val fbos = intArrayOf(fboId)
+            GLES20.glDeleteFramebuffers(1, fbos, 0)
+            val texs = intArrayOf(fboTexId)
+            GLES20.glDeleteTextures(1, texs, 0)
+        }
+
+        val fbos = IntArray(1)
+        GLES20.glGenFramebuffers(1, fbos, 0)
+        fboId = fbos[0]
+
+        val texs = IntArray(1)
+        GLES20.glGenTextures(1, texs, 0)
+        fboTexId = texs[0]
+
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fboTexId)
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, fboW, fboH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId)
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, fboTexId, 0)
+
+        val status = GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER)
+        if (status != GLES20.GL_FRAMEBUFFER_COMPLETE) {
+            Log.e(TAG, "FBO initialization failed with status: $status")
+        }
+
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
     }
 
     fun drawFrame(timeSec: Float, physics: TouchPhysicsEngine) {
         if (program == 0) return
+
+        val targetW = (width * renderScale).toInt().coerceAtLeast(1)
+        val targetH = (height * renderScale).toInt().coerceAtLeast(1)
+
+        if (fboW != targetW || fboH != targetH) {
+            updateFBO(targetW, targetH)
+        }
+
+        // PASS 1: Render main dither shader to FBO at scaled resolution
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId)
+        GLES20.glViewport(0, 0, fboW, fboH)
 
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
@@ -158,6 +231,22 @@ class DitherGLRenderer(private val context: Context) {
 
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         GLES20.glDisableVertexAttribArray(aPositionLoc)
+
+        // PASS 2: Blit FBO texture to full physical screen viewport
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+        GLES20.glViewport(0, 0, width.toInt(), height.toInt())
+
+        GLES20.glUseProgram(blitProgram)
+
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fboTexId)
+        GLES20.glUniform1i(blitUTextureLoc, 0)
+
+        GLES20.glEnableVertexAttribArray(blitAPositionLoc)
+        GLES20.glVertexAttribPointer(blitAPositionLoc, 2, GLES20.GL_FLOAT, false, 0, vertexBuffer)
+
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisableVertexAttribArray(blitAPositionLoc)
     }
 
     private fun loadAssetShader(filename: String): String {

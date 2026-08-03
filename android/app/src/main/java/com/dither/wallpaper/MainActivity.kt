@@ -55,8 +55,11 @@ class MainActivity : AppCompatActivity() {
         })
         binding.previewGlView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
 
-        // Handle touch interaction on preview card
-        binding.previewGlView.setOnTouchListener { _, event ->
+        // Handle touch interaction on preview card (disallows ScrollView interception)
+        binding.previewGlView.setOnTouchListener { view, event ->
+            // Prevent parent ScrollView from intercepting touch gestures while interacting with preview box
+            view.parent?.requestDisallowInterceptTouchEvent(true)
+
             val x = event.x
             val y = event.y
             when (event.actionMasked) {
@@ -67,12 +70,18 @@ class MainActivity : AppCompatActivity() {
                 MotionEvent.ACTION_MOVE -> {
                     if (renderer.enableTrail) physicsEngine.addTouch(x, y)
                 }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
             }
             true
         }
 
         // Restore Preferences
         val enableWallpaper = prefs.getBoolean("pref_enable_wallpaper", true)
+        val pauseOnApps = prefs.getBoolean("pref_pause_on_apps", true)
+        val renderScale = prefs.getFloat("pref_render_scale", 0.50f)
+        val targetFps = prefs.getInt("pref_target_fps", 60)
         val currentTheme = prefs.getInt("pref_theme", 0)
         val currentScale = prefs.getFloat("pref_pixel_scale", 2.0f)
         val enableTrail = prefs.getBoolean("pref_enable_trail", true)
@@ -82,6 +91,7 @@ class MainActivity : AppCompatActivity() {
         val rippleSpeed = prefs.getFloat("pref_ripple_speed", 0.40f)
 
         renderer.colorTheme = currentTheme
+        renderer.renderScale = renderScale
         renderer.pixelScale = currentScale
         renderer.enableTrail = enableTrail
         renderer.enableRipple = enableRipple
@@ -90,6 +100,7 @@ class MainActivity : AppCompatActivity() {
         renderer.rippleSpeed = rippleSpeed
 
         binding.switchEnableWallpaper.isChecked = enableWallpaper
+        binding.switchPauseOnApps.isChecked = pauseOnApps
         binding.switchEnableTrail.isChecked = enableTrail
         binding.switchEnableRipple.isChecked = enableRipple
 
@@ -99,6 +110,12 @@ class MainActivity : AppCompatActivity() {
             2 -> binding.radioEmerald.isChecked = true
             3 -> binding.radioGold.isChecked = true
         }
+
+        binding.renderScaleSlider.value = renderScale
+        updateRenderScaleLabel(renderScale)
+
+        binding.fpsSlider.value = targetFps.toFloat()
+        updateFpsLabel(targetFps)
 
         binding.pixelScaleSlider.value = currentScale
         binding.pixelScaleLabel.text = "Dither Pixel Scale: ${String.format("%.1f", currentScale)}x"
@@ -122,6 +139,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Reset Button Listeners
+        binding.btnResetRenderScale.setOnClickListener {
+            binding.renderScaleSlider.value = 0.50f
+            Toast.makeText(this, "Reset Render Scale (1080p Recommended)", Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnResetFps.setOnClickListener {
+            binding.fpsSlider.value = 60f
+            Toast.makeText(this, "Reset Refresh Rate to 60 FPS", Toast.LENGTH_SHORT).show()
+        }
+
         binding.btnResetFlowSpeed.setOnClickListener {
             binding.flowSpeedSlider.value = 0.05f
             Toast.makeText(this, "Reset Flow Speed", Toast.LENGTH_SHORT).show()
@@ -148,6 +175,11 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, if (isChecked) "Wallpaper Engine Enabled" else "Wallpaper Engine Disabled (0% CPU/GPU)", Toast.LENGTH_SHORT).show()
         }
 
+        binding.switchPauseOnApps.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("pref_pause_on_apps", isChecked).apply()
+            Toast.makeText(this, if (isChecked) "Pausing when inside apps (Saves Battery)" else "Keeping background active inside apps", Toast.LENGTH_SHORT).show()
+        }
+
         binding.switchEnableTrail.setOnCheckedChangeListener { _, isChecked ->
             renderer.enableTrail = isChecked
             prefs.edit().putBoolean("pref_enable_trail", isChecked).apply()
@@ -159,6 +191,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Slider Listeners
+        binding.renderScaleSlider.addOnChangeListener { _, value, _ ->
+            renderer.renderScale = value
+            updateRenderScaleLabel(value)
+            prefs.edit().putFloat("pref_render_scale", value).apply()
+        }
+
+        binding.fpsSlider.addOnChangeListener { _, value, _ ->
+            val fps = snapToFps(value.toInt())
+            updateFpsLabel(fps)
+            prefs.edit().putInt("pref_target_fps", fps).apply()
+        }
+
         binding.flowSpeedSlider.addOnChangeListener { _, value, _ ->
             renderer.flowSpeed = value
             binding.flowSpeedLabel.text = "Fluid Flow Speed: ${String.format("%.2f", value)}"
@@ -222,6 +266,44 @@ class MainActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         }
+    }
+
+    private fun snapToFps(valFps: Int): Int {
+        val targets = intArrayOf(30, 60, 120, 144, 165, 180)
+        var closest = targets[0]
+        var minDiff = Math.abs(valFps - closest)
+        for (t in targets) {
+            val diff = Math.abs(valFps - t)
+            if (diff < minDiff) {
+                minDiff = diff
+                closest = t
+            }
+        }
+        return closest
+    }
+
+    private fun updateRenderScaleLabel(scale: Float) {
+        val labelText = when (scale) {
+            0.25f -> "Render Resolution: 0.25x (720p Low Load)"
+            0.50f -> "Render Resolution: 0.50x (1080p Recommended)"
+            0.75f -> "Render Resolution: 0.75x (2K High Detail)"
+            1.00f -> "Render Resolution: 1.00x (Native 3.4K Max Detail)"
+            else -> "Render Resolution: ${String.format("%.2f", scale)}x"
+        }
+        binding.renderScaleLabel.text = labelText
+    }
+
+    private fun updateFpsLabel(fps: Int) {
+        val labelText = when (fps) {
+            30 -> "Target Refresh Rate: 30 FPS (Power Saver)"
+            60 -> "Target Refresh Rate: 60 FPS (Balanced Standard)"
+            120 -> "Target Refresh Rate: 120 FPS (High Smoothness)"
+            144 -> "Target Refresh Rate: 144 FPS (Ultra Tablet Native)"
+            165 -> "Target Refresh Rate: 165 FPS (Extreme Rate)"
+            180 -> "Target Refresh Rate: 180 FPS (Maximum Rate)"
+            else -> "Target Refresh Rate: $fps FPS"
+        }
+        binding.fpsLabel.text = labelText
     }
 
     override fun onResume() {

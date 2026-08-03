@@ -41,6 +41,9 @@ class DitherWallpaperService : WallpaperService() {
 
         private var isVisible = false
         private var isWallpaperEnabled = true
+        private var pauseOnApps = true
+        private var targetFps = 60
+        private var lastFrameTimeNanos = 0L
         private var isRenderingPending = false
         private var startNanoTime = System.nanoTime()
 
@@ -106,7 +109,8 @@ class DitherWallpaperService : WallpaperService() {
 
         override fun onVisibilityChanged(visible: Boolean) {
             this.isVisible = visible
-            if (visible && isWallpaperEnabled) {
+            val shouldRun = visible && isWallpaperEnabled && (!pauseOnApps || visible)
+            if (shouldRun) {
                 Choreographer.getInstance().postFrameCallback(this)
             } else {
                 Choreographer.getInstance().removeFrameCallback(this)
@@ -114,13 +118,23 @@ class DitherWallpaperService : WallpaperService() {
         }
 
         override fun doFrame(frameTimeNanos: Long) {
-            if (!isVisible || !isWallpaperEnabled) return
+            val shouldRun = isVisible && isWallpaperEnabled && (!pauseOnApps || isVisible)
+            if (!shouldRun) return
+
+            val targetIntervalNanos = 1_000_000_000L / targetFps
+            if (lastFrameTimeNanos > 0L && (frameTimeNanos - lastFrameTimeNanos) < (targetIntervalNanos - 1_000_000L)) {
+                if (shouldRun) {
+                    Choreographer.getInstance().postFrameCallback(this)
+                }
+                return
+            }
 
             if (!isRenderingPending) {
                 isRenderingPending = true
                 renderHandler?.post {
                     try {
                         if (eglSurface != EGL10.EGL_NO_SURFACE) {
+                            lastFrameTimeNanos = frameTimeNanos
                             val timeSec = ((frameTimeNanos - startNanoTime) / 1_000_000_000.0).toFloat()
                             val dt = 0.016f
 
@@ -135,7 +149,7 @@ class DitherWallpaperService : WallpaperService() {
                 }
             }
 
-            if (isVisible && isWallpaperEnabled) {
+            if (shouldRun) {
                 Choreographer.getInstance().postFrameCallback(this)
             }
         }
@@ -203,6 +217,9 @@ class DitherWallpaperService : WallpaperService() {
 
         private fun loadPreferences() {
             isWallpaperEnabled = prefs.getBoolean("pref_enable_wallpaper", true)
+            pauseOnApps = prefs.getBoolean("pref_pause_on_apps", true)
+            targetFps = prefs.getInt("pref_target_fps", 60)
+            renderer.renderScale = prefs.getFloat("pref_render_scale", 0.50f)
             renderer.colorTheme = prefs.getInt("pref_theme", 0)
             renderer.pixelScale = prefs.getFloat("pref_pixel_scale", 2.0f)
             renderer.enableTrail = prefs.getBoolean("pref_enable_trail", true)
@@ -210,6 +227,12 @@ class DitherWallpaperService : WallpaperService() {
             renderer.flowSpeed = prefs.getFloat("pref_flow_speed", 0.05f)
             renderer.waveAmplitude = prefs.getFloat("pref_wave_amplitude", 0.12f)
             renderer.rippleSpeed = prefs.getFloat("pref_ripple_speed", 0.40f)
+
+            renderHandler?.post {
+                if (renderer.width > 0 && renderer.height > 0) {
+                    renderer.onSurfaceChanged(renderer.width.toInt(), renderer.height.toInt())
+                }
+            }
 
             if (!isWallpaperEnabled) {
                 Choreographer.getInstance().removeFrameCallback(this)

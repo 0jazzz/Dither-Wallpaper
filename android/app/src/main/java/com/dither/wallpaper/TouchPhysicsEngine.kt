@@ -40,6 +40,10 @@ class TouchPhysicsEngine {
     private var smoothedVx = 0f
     private var smoothedVy = 0f
 
+    // Reusable pre-allocated arrays to eliminate Garbage Collection allocations
+    private val cachedTrailData = FloatArray(MAX_TRAIL * 4)
+    private val cachedRippleData = FloatArray(MAX_RIPPLES * 4)
+
     fun addTouch(x: Float, y: Float) {
         targetX = x
         targetY = y
@@ -103,27 +107,33 @@ class TouchPhysicsEngine {
     }
 
     fun getOrderedTrail(): FloatArray {
-        val out = FloatArray(MAX_TRAIL * 4)
-        for (i in 0 until trailCount.coerceAtMost(MAX_TRAIL)) {
+        val count = trailCount.coerceAtMost(MAX_TRAIL)
+        for (i in 0 until count) {
             val idx = (trailHead + i) % MAX_TRAIL
             val pt = trail[idx]
-            out[i * 4] = pt.x
-            out[i * 4 + 1] = pt.y
-            out[i * 4 + 2] = pt.vx
-            out[i * 4 + 3] = pt.vy
+            cachedTrailData[i * 4] = pt.x
+            cachedTrailData[i * 4 + 1] = pt.y
+            cachedTrailData[i * 4 + 2] = pt.vx
+            cachedTrailData[i * 4 + 3] = pt.vy
         }
-        return out
+        // Zero out unused entries
+        for (i in count until MAX_TRAIL) {
+            cachedTrailData[i * 4] = 0f
+            cachedTrailData[i * 4 + 1] = 0f
+            cachedTrailData[i * 4 + 2] = 0f
+            cachedTrailData[i * 4 + 3] = 0f
+        }
+        return cachedTrailData
     }
 
     fun getRipplesData(): FloatArray {
-        val out = FloatArray(MAX_RIPPLES * 4)
         for (i in 0 until MAX_RIPPLES) {
             val r = ripples[i]
-            out[i * 4] = if (r.active) r.x else 0f
-            out[i * 4 + 1] = if (r.active) r.y else 0f
-            out[i * 4 + 2] = r.age
-            out[i * 4 + 3] = if (r.active) 1f else 0f
+            cachedRippleData[i * 4] = if (r.active) r.x else 0f
+            cachedRippleData[i * 4 + 1] = if (r.active) r.y else 0f
+            cachedRippleData[i * 4 + 2] = r.age
+            cachedRippleData[i * 4 + 3] = if (r.active) 1f else 0f
         }
-        return out
+        return cachedRippleData
     }
 }
