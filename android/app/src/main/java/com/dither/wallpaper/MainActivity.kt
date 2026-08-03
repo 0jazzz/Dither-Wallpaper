@@ -5,10 +5,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.graphics.Color
 import android.opengl.GLSurfaceView
 import android.os.Bundle
-import android.provider.Settings
 import android.view.MotionEvent
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -239,17 +237,6 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putInt("pref_theme", themeIndex).apply()
         }
 
-        // Enable Accessibility Button
-        binding.btnEnableAccessibility.setOnClickListener {
-            try {
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                startActivity(intent)
-                Toast.makeText(this, "Enable 'Dither Touch Tracker' under Accessibility -> Installed Apps", Toast.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(this, "Could not open accessibility settings", Toast.LENGTH_SHORT).show()
-            }
-        }
-
         // Set Live Wallpaper Action
         binding.btnSetWallpaper.setOnClickListener {
             try {
@@ -309,22 +296,10 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         binding.previewGlView.onResume()
-        updateAccessibilityBadge()
     }
 
     override fun onPause() {
         super.onPause()
         binding.previewGlView.onPause()
-    }
-
-    private fun updateAccessibilityBadge() {
-        val isEnabled = AccessibilityTouchTracker.isAccessibilityServiceEnabled(this)
-        if (isEnabled) {
-            binding.tvAccessibilityStatus.text = "ACTIVE"
-            binding.tvAccessibilityStatus.setTextColor(Color.parseColor("#4CAF50"))
-        } else {
-            binding.tvAccessibilityStatus.text = "DISABLED"
-            binding.tvAccessibilityStatus.setTextColor(Color.parseColor("#AAAAAA"))
-        }
     }
 }

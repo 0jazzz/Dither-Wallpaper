@@ -1,11 +1,7 @@
 package com.dither.wallpaper
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.SharedPreferences
-import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.service.wallpaper.WallpaperService
@@ -51,23 +47,6 @@ class DitherWallpaperService : WallpaperService() {
             getSharedPreferences("dither_prefs", Context.MODE_PRIVATE)
         }
 
-        private val globalTouchReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == AccessibilityTouchTracker.ACTION_GLOBAL_TOUCH) {
-                    val x = intent.getFloatExtra(AccessibilityTouchTracker.EXTRA_TOUCH_X, 0f)
-                    val y = intent.getFloatExtra(AccessibilityTouchTracker.EXTRA_TOUCH_Y, 0f)
-                    val isTap = intent.getBooleanExtra(AccessibilityTouchTracker.EXTRA_IS_TAP, false)
-                    renderHandler?.post {
-                        if (isTap && renderer.enableRipple) {
-                            physicsEngine.addRipple(x, y)
-                        } else if (renderer.enableTrail) {
-                            physicsEngine.addTouch(x, y)
-                        }
-                    }
-                }
-            }
-        }
-
         override fun onCreate(surfaceHolder: SurfaceHolder?) {
             super.onCreate(surfaceHolder)
             setTouchEventsEnabled(true)
@@ -76,13 +55,6 @@ class DitherWallpaperService : WallpaperService() {
 
             renderThread = HandlerThread("GLWallpaperThread").apply { start() }
             renderHandler = Handler(renderThread!!.looper)
-
-            val filter = IntentFilter(AccessibilityTouchTracker.ACTION_GLOBAL_TOUCH)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(globalTouchReceiver, filter, Context.RECEIVER_EXPORTED)
-            } else {
-                registerReceiver(globalTouchReceiver, filter)
-            }
         }
 
         override fun onSurfaceCreated(holder: SurfaceHolder) {
@@ -249,9 +221,6 @@ class DitherWallpaperService : WallpaperService() {
             super.onDestroy()
             prefs.unregisterOnSharedPreferenceChangeListener(this)
             Choreographer.getInstance().removeFrameCallback(this)
-            try {
-                unregisterReceiver(globalTouchReceiver)
-            } catch (_: Exception) {}
             renderThread?.quitSafely()
         }
     }
